@@ -6,19 +6,6 @@
 	<string>com.github.jiywww.edge-alfred-workflow</string>
 	<key>connections</key>
 	<dict>
-		<key>03D2D788-E8EF-4E2B-9C81-208B552B5B3F</key>
-		<array>
-			<dict>
-				<key>destinationuid</key>
-				<string>0E81854E-75BC-4826-8917-C72B09615FAD</string>
-				<key>modifiers</key>
-				<integer>0</integer>
-				<key>modifiersubtext</key>
-				<string></string>
-				<key>vitoclose</key>
-				<false/>
-			</dict>
-		</array>
 		<key>860DB856-9361-4E97-B8AB-7D47619CC5AF</key>
 		<array>
 			<dict>
@@ -30,6 +17,16 @@
 				<string></string>
 				<key>vitoclose</key>
 				<false/>
+			</dict>
+			<dict>
+				<key>destinationuid</key>
+				<string>6F1C2B0E-3D5A-4E1B-9A7C-2C4E8B1D9F30</string>
+				<key>modifiers</key>
+				<integer>1048576</integer>
+				<key>modifiersubtext</key>
+				<string>Copy profile directory path</string>
+				<key>vitoclose</key>
+				<true/>
 			</dict>
 		</array>
 		<key>TAB-SEARCH-UUID</key>
@@ -48,21 +45,21 @@
 				<key>destinationuid</key>
 				<string>TAB-OPEN-UUID</string>
 				<key>modifiers</key>
-				<integer>1048576</integer>
-				<key>modifiersubtext</key>
-				<string>Copy URL to clipboard</string>
-				<key>vitoclose</key>
-				<true/>
-			</dict>
-			<dict>
-				<key>destinationuid</key>
-				<string>TAB-OPEN-UUID</string>
-				<key>modifiers</key>
 				<integer>524288</integer>
 				<key>modifiersubtext</key>
 				<string>Close this tab</string>
 				<key>vitoclose</key>
 				<false/>
+			</dict>
+			<dict>
+				<key>destinationuid</key>
+				<string>6F1C2B0E-3D5A-4E1B-9A7C-2C4E8B1D9F30</string>
+				<key>modifiers</key>
+				<integer>1048576</integer>
+				<key>modifiersubtext</key>
+				<string>Copy URL to clipboard</string>
+				<key>vitoclose</key>
+				<true/>
 			</dict>
 		</array>
 	</dict>
@@ -84,9 +81,7 @@
 				<key>escaping</key>
 				<integer>102</integer>
 				<key>script</key>
-				<string>PY="/opt/homebrew/bin/python3"; [ -x "$PY" ] || PY="python3"
-WF="$PWD"
-"$PY" "$WF/scripts/edge_open.py" "$1"</string>
+				<string>/bin/bash ./scripts/run.sh edge_open.py "$1"</string>
 				<key>scriptargtype</key>
 				<integer>1</integer>
 				<key>scriptfile</key>
@@ -117,7 +112,7 @@ WF="$PWD"
 				<key>escaping</key>
 				<integer>102</integer>
 				<key>keyword</key>
-				<string>edgep</string>
+				<string>ep</string>
 				<key>queuedelaycustom</key>
 				<integer>3</integer>
 				<key>queuedelayimmediatelyinitially</key>
@@ -127,19 +122,17 @@ WF="$PWD"
 				<key>queuemode</key>
 				<integer>1</integer>
 				<key>runningsubtext</key>
-				<string>Fetching profiles...</string>
+				<string>Reading profiles…</string>
 				<key>script</key>
-				<string>PY="/opt/homebrew/bin/python3"; [ -x "$PY" ] || PY="python3"
-WF="$PWD"
-"$PY" "$WF/scripts/edge_profiles.py" "$@"</string>
+				<string>/bin/bash ./scripts/run.sh edge_profiles.py "$@"</string>
 				<key>scriptargtype</key>
 				<integer>1</integer>
 				<key>scriptfile</key>
 				<string></string>
 				<key>subtext</key>
-				<string></string>
+				<string>Open a profile in a new window</string>
 				<key>title</key>
-				<string></string>
+				<string>Edge Profiles</string>
 				<key>type</key>
 				<integer>0</integer>
 				<key>withspace</key>
@@ -155,98 +148,12 @@ WF="$PWD"
 		<dict>
 			<key>config</key>
 			<dict>
-				<key>alfredfiltersresults</key>
-				<false/>
-				<key>alfredfiltersresultsmatchmode</key>
-				<integer>0</integer>
-				<key>argumenttreatemptyqueryasnil</key>
-				<true/>
-				<key>argumenttrimmode</key>
-				<integer>0</integer>
-				<key>argumenttype</key>
-				<integer>1</integer>
-				<key>escaping</key>
-				<integer>102</integer>
-				<key>keyword</key>
-				<string>edgew</string>
-				<key>queuedelaycustom</key>
-				<integer>3</integer>
-				<key>queuedelayimmediatelyinitially</key>
-				<true/>
-				<key>queuedelaymode</key>
-				<integer>0</integer>
-				<key>queuemode</key>
-				<integer>1</integer>
-				<key>runningsubtext</key>
-				<string>Fetching profiles...</string>
-				<key>script</key>
-				<string>PY="/opt/homebrew/bin/python3"; [ -x "$PY" ] || PY="python3"
-WF="$PWD"
-"$PY" "$WF/scripts/edge_workspaces.py" "$@"</string>
-				<key>scriptargtype</key>
-				<integer>1</integer>
-				<key>scriptfile</key>
-				<string></string>
-				<key>subtext</key>
-				<string></string>
-				<key>title</key>
-				<string></string>
-				<key>type</key>
-				<integer>0</integer>
-				<key>withspace</key>
-				<true/>
-			</dict>
-			<key>type</key>
-			<string>alfred.workflow.input.scriptfilter</string>
-			<key>uid</key>
-			<string>03D2D788-E8EF-4E2B-9C81-208B552B5B3F</string>
-			<key>version</key>
-			<integer>3</integer>
-		</dict>
-		<dict>
-			<key>config</key>
-			<dict>
 				<key>concurrently</key>
 				<false/>
 				<key>escaping</key>
 				<integer>102</integer>
 				<key>script</key>
-				<string>PY="/opt/homebrew/bin/python3"; [ -x "$PY" ] || PY="python3"
-WF="$PWD"
-"$PY" "$WF/scripts/edge_open_workspace.py" "$1"</string>
-				<key>scriptargtype</key>
-				<integer>1</integer>
-				<key>scriptfile</key>
-				<string></string>
-				<key>type</key>
-				<integer>0</integer>
-			</dict>
-			<key>type</key>
-			<string>alfred.workflow.action.script</string>
-			<key>uid</key>
-			<string>0E81854E-75BC-4826-8917-C72B09615FAD</string>
-			<key>version</key>
-			<integer>2</integer>
-		</dict>
-		<dict>
-			<key>config</key>
-			<dict>
-				<key>concurrently</key>
-				<false/>
-				<key>escaping</key>
-				<integer>102</integer>
-				<key>script</key>
-				<string>PY="/opt/homebrew/bin/python3"; [ -x "$PY" ] || PY="python3"
-WF="$PWD"
-
-# Check if action variable is set (for modifiers)
-if [ "$action" = "copy_url" ]; then
-    export action="copy_url"
-elif [ "$action" = "close_tab" ]; then
-    export action="close_tab"
-fi
-
-"$PY" "$WF/scripts/edge_open_tab.py" "$1"</string>
+				<string>/bin/bash ./scripts/run.sh edge_open_tab.py "$1"</string>
 				<key>scriptargtype</key>
 				<integer>1</integer>
 				<key>scriptfile</key>
@@ -277,7 +184,7 @@ fi
 				<key>escaping</key>
 				<integer>102</integer>
 				<key>keyword</key>
-				<string>edget</string>
+				<string>et</string>
 				<key>queuedelaycustom</key>
 				<integer>3</integer>
 				<key>queuedelayimmediatelyinitially</key>
@@ -287,19 +194,17 @@ fi
 				<key>queuemode</key>
 				<integer>1</integer>
 				<key>runningsubtext</key>
-				<string>Fetching tabs...</string>
+				<string>Fetching tabs…</string>
 				<key>script</key>
-				<string>PY="/opt/homebrew/bin/python3"; [ -x "$PY" ] || PY="python3"
-WF="$PWD"
-"$PY" "$WF/scripts/edge_tabs.py" "$@"</string>
+				<string>/bin/bash ./scripts/run.sh edge_tabs.py "$@"</string>
 				<key>scriptargtype</key>
 				<integer>1</integer>
 				<key>scriptfile</key>
 				<string></string>
 				<key>subtext</key>
-				<string>Search and switch to Edge tabs</string>
+				<string>Search, switch to and close open tabs</string>
 				<key>title</key>
-				<string>Search Edge Tabs</string>
+				<string>Edge Tabs</string>
 				<key>type</key>
 				<integer>0</integer>
 				<key>withspace</key>
@@ -312,52 +217,64 @@ WF="$PWD"
 			<key>version</key>
 			<integer>3</integer>
 		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>autopaste</key>
+				<false/>
+				<key>clipboardtext</key>
+				<string>{query}</string>
+				<key>ignoredynamicplaceholders</key>
+				<false/>
+				<key>transient</key>
+				<false/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.output.clipboard</string>
+			<key>uid</key>
+			<string>6F1C2B0E-3D5A-4E1B-9A7C-2C4E8B1D9F30</string>
+			<key>version</key>
+			<integer>3</integer>
+		</dict>
 	</array>
 	<key>readme</key>
 	<string></string>
 	<key>uidata</key>
 	<dict>
-		<key>03D2D788-E8EF-4E2B-9C81-208B552B5B3F</key>
-		<dict>
-			<key>xpos</key>
-			<real>200</real>
-			<key>ypos</key>
-			<real>320</real>
-		</dict>
-		<key>0E81854E-75BC-4826-8917-C72B09615FAD</key>
-		<dict>
-			<key>xpos</key>
-			<real>430</real>
-			<key>ypos</key>
-			<real>320</real>
-		</dict>
 		<key>54BF5CA1-ECBD-4B1E-B267-52250B0113AA</key>
 		<dict>
 			<key>xpos</key>
-			<real>430</real>
+			<real>430.0</real>
 			<key>ypos</key>
-			<real>185</real>
+			<real>125.0</real>
+		</dict>
+		<key>6F1C2B0E-3D5A-4E1B-9A7C-2C4E8B1D9F30</key>
+		<dict>
+			<key>xpos</key>
+			<real>430.0</real>
+			<key>ypos</key>
+			<real>295.0</real>
 		</dict>
 		<key>860DB856-9361-4E97-B8AB-7D47619CC5AF</key>
 		<dict>
 			<key>xpos</key>
-			<real>200</real>
+			<real>200.0</real>
 			<key>ypos</key>
-			<real>185</real>
+			<real>185.0</real>
 		</dict>
 		<key>TAB-OPEN-UUID</key>
 		<dict>
 			<key>xpos</key>
-			<real>430</real>
+			<real>430.0</real>
 			<key>ypos</key>
-			<real>455</real>
+			<real>465.0</real>
 		</dict>
 		<key>TAB-SEARCH-UUID</key>
 		<dict>
 			<key>xpos</key>
-			<real>200</real>
+			<real>200.0</real>
 			<key>ypos</key>
-			<real>455</real>
+			<real>405.0</real>
 		</dict>
 	</dict>
 	<key>userconfigurationconfig</key>
@@ -375,7 +292,7 @@ WF="$PWD"
 				<true/>
 			</dict>
 			<key>description</key>
-			<string>URL to open when launching a new profile window. Examples: edge://newtab, about:blank, https://google.com</string>
+			<string>URL for the new window opened by ep. Examples: edge://newtab, about:blank, https://example.com. Leave empty for Edge's own start page.</string>
 			<key>label</key>
 			<string>Profile Start URL</string>
 			<key>type</key>
@@ -389,14 +306,14 @@ WF="$PWD"
 				<key>default</key>
 				<string></string>
 				<key>placeholder</key>
-				<string>/usr/bin/python3</string>
+				<string>/opt/homebrew/bin/python3</string>
 				<key>required</key>
 				<false/>
 				<key>trim</key>
 				<true/>
 			</dict>
 			<key>description</key>
-			<string>Path to Python 3 executable. Leave empty to use system default. Example: /opt/homebrew/bin/python3</string>
+			<string>Path to a Python 3.9+ executable. Leave empty to use the first of /opt/homebrew/bin/python3, /usr/local/bin/python3, /usr/bin/python3.</string>
 			<key>label</key>
 			<string>Python Path (Optional)</string>
 			<key>type</key>
@@ -417,7 +334,7 @@ WF="$PWD"
 				<true/>
 			</dict>
 			<key>description</key>
-			<string>Path to Microsoft Edge application. Change this if using Edge Beta or Canary.</string>
+			<string>Path to the Microsoft Edge app used by ep and et. Change it to control Edge Beta, Dev or Canary.</string>
 			<key>label</key>
 			<string>Edge Application Path</string>
 			<key>type</key>
@@ -438,7 +355,7 @@ WF="$PWD"
 				<true/>
 			</dict>
 			<key>description</key>
-			<string>Path to Edge user data directory. Leave empty for default location.</string>
+			<string>Edge user data directory (where 'Local State' and the profile folders live). Leave empty for ~/Library/Application Support/Microsoft Edge.</string>
 			<key>label</key>
 			<string>Edge User Data Directory (Optional)</string>
 			<key>type</key>
@@ -448,16 +365,11 @@ WF="$PWD"
 		</dict>
 	</array>
 	<key>variables</key>
-	<dict>
-		<key>EDGE_BIN</key>
-		<string></string>
-		<key>EDGE_BUNDLE_ID</key>
-		<string></string>
-	</dict>
+	<dict/>
 	<key>variablesdontexport</key>
 	<array/>
 	<key>version</key>
-	<string>0.5.0</string>
+	<string>0.6.0</string>
 	<key>webaddress</key>
 	<string>https://github.com/jiywww/edge-alfred-workflow</string>
 </dict>

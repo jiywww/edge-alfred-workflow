@@ -1,155 +1,78 @@
 #!/usr/bin/env python3
-"""
-Edge tabs search for Alfred workflow.
+"""Alfred Script Filter for the `et` keyword: search open Edge tabs.
 
-This script provides search functionality for open Edge tabs
-and outputs results in Alfred's JSON format.
+Item arg is "<window id>:<tab id>" for ↩ (switch) and ⌥↩ (close); ⌘↩ passes
+the URL to Alfred's Copy to Clipboard output.
 """
+
+from __future__ import annotations
 
 import sys
-from typing import List, Dict, Any
-import os
+from typing import Any, Dict, List
 
 import alfred_json
-from edge_tabs_store import TabStore, EdgeTab
+from edge_jxa import EdgeError
+from edge_tabs_store import EdgeTab, TabStore, search_tabs
+
+MAX_RESULTS = 50
+URL_DISPLAY_LEN = 60
 
 
-def format_tab_for_alfred(tab: EdgeTab) -> Dict[str, Any]:
-    """
-    Format an EdgeTab for Alfred output.
-
-    Parameters
-    ----------
-    tab : EdgeTab
-        The tab to format.
-
-    Returns
-    -------
-    dict
-        Alfred item dictionary.
-    """
-    # Create title with visual indicators
-    title_parts = [tab.title]
-    if tab.active:
-        title_parts.append("⭐")
-    
-    title = " ".join(title_parts)
-    
-    # Create subtitle with profile and workspace info
-    subtitle_parts = []
-    
-    # Add profile info (without email)
-    subtitle_parts.append(tab.profile_name)
-    
-    # Add workspace info
-    if tab.workspace_name:
-        workspace_info = tab.workspace_name
-        if tab.workspace_shared:
-            workspace_info += " 👥"
-        subtitle_parts.append(f"📂 {workspace_info}")
-    
-    # Add truncated URL
-    url_display = tab.url
-    if len(url_display) > 50:
-        url_display = url_display[:47] + "..."
-    subtitle_parts.append(url_display)
-    
-    subtitle = " | ".join(subtitle_parts)
-    
-    # Create argument for opening the tab
-    # Format: window_index:tab_index
-    arg = f"{tab.window_index}:{tab.tab_index}"
-    
-    # Create unique ID
-    uid = f"tab_{tab.window_id}_{tab.tab_index}"
-    
-    # Icon path - use Edge icon or profile icon if available
-    icon_path = os.path.join(os.path.dirname(__file__), "..", "icons", "edge-alfred.png")
-    
-    # Add modifiers for additional actions
-    mods = {
-        "cmd": {
-            "subtitle": f"Copy URL: {tab.url}",
-            "arg": tab.url,
-            "variables": {"action": "copy_url"}
-        },
-        "alt": {
-            "subtitle": "Close this tab",
-            "arg": arg,
-            "variables": {"action": "close_tab"}
-        }
-    }
-    
+def format_tab(tab: EdgeTab) -> Dict[str, Any]:
+    title = f"{tab.title} ⭐" if tab.active else tab.title
+    url = tab.url
+    if len(url) > URL_DISPLAY_LEN:
+        url = url[: URL_DISPLAY_LEN - 1] + "…"
+    subtitle = " | ".join(p for p in (tab.profile_name, url) if p)
     return alfred_json.item(
         title=title,
         subtitle=subtitle,
-        arg=arg,
-        uid=uid,
-        icon_path=icon_path,
-        mods=mods,
-        variables={
-            "window_index": str(tab.window_index),
-            "tab_index": str(tab.tab_index),
-            "profile_dir": tab.profile_dir,
-            "workspace_id": tab.workspace_id or ""
-        }
+        arg=tab.ref,
+        uid=f"edge-tab-{tab.tab_id}",
+        icon_path=str(alfred_json.ICON),
+        variables={"action": "switch"},
+        text={"copy": tab.url, "largetype": f"{tab.title}\n{tab.url}"},
+        mods={
+            "cmd": {"arg": tab.url, "subtitle": f"Copy URL: {tab.url}"},
+            "alt": {
+                "arg": tab.ref,
+                "subtitle": "Close this tab",
+                "variables": {"action": "close"},
+            },
+        },
     )
 
 
-def main():
-    """
-    Main function for Alfred script filter.
-    """
-    # Get query from Alfred (if any)
-    query = " ".join(sys.argv[1:]) if len(sys.argv) > 1 else ""
-    
-    # Initialize tab store
-    store = TabStore()
-    
-    # Search tabs
-    if query:
-        tabs = store.search_tabs(query)
-    else:
-        # Show all tabs if no query
-        tabs = store.load_all_tabs()
-    
-    # Format results for Alfred
-    items = []
-    
+def build_items(tabs: List[EdgeTab], query: str) -> List[Dict[str, Any]]:
     if not tabs:
-        # No tabs found
-        if query:
-            message = f"No tabs matching '{query}'"
-        else:
-            message = "No open Edge tabs found"
-        
+        return [alfred_json.error_item("No open Edge tabs", "Edge is running but has no open windows")]
+    matches = search_tabs(tabs, query)
+    if not matches:
+        return [alfred_json.error_item(f"No tabs matching '{query}'", f"Searched {len(tabs)} open tabs")]
+    items = [format_tab(t) for t in matches[:MAX_RESULTS]]
+    if len(matches) > MAX_RESULTS:
         items.append(
-            alfred_json.item(
-                title=message,
-                subtitle="Make sure Microsoft Edge is running with open tabs",
-                valid=False,
-                icon_path=os.path.join(os.path.dirname(__file__), "..", "icons", "edge-alfred.png")
+            alfred_json.error_item(
+                f"… and {len(matches) - MAX_RESULTS} more tabs",
+                "Refine your search to see them",
             )
         )
-    else:
-        # Add all matching tabs
-        for tab in tabs[:50]:  # Limit to 50 results for performance
-            items.append(format_tab_for_alfred(tab))
-        
-        # If there are more results, add a note
-        if len(tabs) > 50:
-            items.append(
-                alfred_json.item(
-                    title=f"... and {len(tabs) - 50} more tabs",
-                    subtitle="Refine your search to see more specific results",
-                    valid=False,
-                    icon_path=os.path.join(os.path.dirname(__file__), "..", "icons", "edge-alfred.png")
-                )
-            )
-    
-    # Output JSON for Alfred
-    alfred_json.dump(items)
+    return items
+
+
+def main(argv: List[str]) -> int:
+    query = " ".join(argv[1:]).strip()
+    try:
+        tabs = TabStore().load()
+    except EdgeError as exc:
+        alfred_json.dump([alfred_json.error_item(exc.title, exc.hint)])
+        return 0
+    except Exception as exc:  # never leave Alfred with an empty list
+        alfred_json.dump([alfred_json.error_item("Could not list Edge tabs", f"{type(exc).__name__}: {exc}")])
+        return 0
+    alfred_json.dump(build_items(tabs, query))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main(sys.argv))

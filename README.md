@@ -1,108 +1,97 @@
 # Edge Control
 
-Control Microsoft Edge browser directly from Alfred. Manage profiles, workspaces, and tabs with quick keyboard shortcuts.
+Control Microsoft Edge from Alfred: open profiles and search, switch to or close open tabs.
 
 ## Usage
 
-Search Edge profiles and open them in new windows via the `edgep` keyword.
+### `ep`: profiles
+
+Search Edge profiles by name, email or folder name.
 
 <img src="images/profiles.png" width="600" alt="Edge Profiles Search">
 
-* ↩︎ Open profile in new window
-* ⌘↩︎ Copy profile directory path
+* ↩︎ Open the profile in a new window (on the Profile Start URL)
+* ⌘↩︎ Copy the profile's directory path
 
-Alternatively, search Edge workspaces across all profiles via the `edgew` keyword.
+### `et`: tabs
 
-<img src="images/workspaces.png" width="600" alt="Edge Workspaces Search">
-
-* ↩︎ Open workspace with associated profile
-* 📂 indicates currently active workspace
-* 👥 indicates shared workspace
-
-Search all open tabs across windows and profiles via the `edget` keyword.
+Search all open tabs across windows and profiles by title, URL or profile name. ⭐ marks the active tab of each window.
 
 <img src="images/tabs.png" width="600" alt="Edge Tabs Search">
 
-* ↩︎ Switch to tab
-* ⌘↩︎ Copy tab URL to clipboard  
-* ⌥↩︎ Close tab
+* ↩︎ Switch to the tab (only its window comes forward)
+* ⌘↩︎ Copy the tab's URL
+* ⌥↩︎ Close the tab
+
+Tabs are addressed by their Edge window and tab ids, so switching or closing always hits the tab you picked, even if tabs were moved or reordered after the list was shown.
 
 ## Configuration
 
-Configure the workflow's settings in Alfred Preferences → Workflows → Edge Control → [⚙].
+Alfred Preferences → Workflows → Edge Control → Configure Workflow:
 
-### User Configuration Options
-
-* **Profile Start URL**: URL to open when launching a new profile window (default: `edge://newtab`)
-* **Python Path**: Path to Python 3 executable (leave empty for system default)
-* **Edge Application Path**: Path to Microsoft Edge app (useful for Beta/Canary versions)
-* **Edge User Data Directory**: Custom Edge data directory location
+| Setting | Variable | Default |
+| --- | --- | --- |
+| Profile Start URL | `EDGE_PROFILE_START_URL` | `edge://newtab`. Leave empty for Edge's own start page. |
+| Python Path | `PYTHON_PATH` | Empty: the first of `/opt/homebrew/bin/python3`, `/usr/local/bin/python3`, `/usr/bin/python3` |
+| Edge Application Path | `EDGE_APP` | `/Applications/Microsoft Edge.app`. Point it at Edge Beta, Dev or Canary to control those. |
+| Edge User Data Directory | `EDGE_USER_DATA_DIR` | `~/Library/Application Support/Microsoft Edge` (use the matching folder for Beta, Dev or Canary) |
 
 ## Setup
 
-### System Requirements
+### Requirements
 
-* **macOS Big Sur (11.0) or later** - Required for Python 3.9+
-* **Microsoft Edge** - Must be installed on your Mac
-* **Alfred 5** with Powerpack license
+* Alfred 6 (or Alfred 5) with the Powerpack
+* Microsoft Edge
+* Python 3.9 or later (Homebrew Python, or the one that comes with the Xcode Command Line Tools). No extra packages.
 
-### Required Permissions
+### Permissions
 
-When you first use this workflow, macOS will request permission for:
+* **Automation** (required for `et`): the first time, macOS asks whether Alfred may control Microsoft Edge. Click OK. If you denied it, enable it in System Settings → Privacy & Security → Automation → Alfred → Microsoft Edge.
+* **Accessibility** (optional, for profile names in `et`): Edge's AppleScript interface does not say which profile a window belongs to, so `et` reads it from the window title ("… - Microsoft Edge - Work") through System Events (macOS may also ask whether Alfred may control System Events). Without these permissions, tabs are listed without a profile name. InPrivate windows are labelled "InPrivate" either way.
 
-* **Automation Access** - Alfred needs permission to control Microsoft Edge
-  * You'll see: "Alfred wants access to control Microsoft Edge"
-  * Click "OK" to grant permission
-  * If you accidentally deny, go to System Settings → Privacy & Security → Automation → Alfred → Enable Microsoft Edge
+## Why `ew` (Workspaces) was removed
 
-### Python Requirements
+Earlier versions had an `ew` keyword to search and open Edge Workspaces. It was removed in 0.6.0 because it can no longer work:
 
-This workflow requires Python 3.9 or later, which is included in macOS Big Sur and later. No additional packages need to be installed.
+* Edge 158 (released 2026-11-19) disables Workspaces V1 by default, and Edge 159 removes it. Since Edge 145–149, workspaces have been migrated to Workspaces V2, which is stored in Edge Sync instead of OneDrive and no longer supports sharing.
+* `ew` depended on V1: it read the V1 cache file `<profile>/Workspaces/WorkspacesCache` and launched workspaces with the undocumented `--launch-workspace=<id>` flag. With V1 gone the list is empty ("No workspaces"), even when Alfred has Full Disk Access.
+* Microsoft does not support opening a specific workspace from outside Edge: V2 has no command-line flag, URL or shortcut for it, and invite links went away together with sharing.
 
-### Microsoft Edge
+Possible alternatives, not implemented: the "Default workspace for external links" setting (only one fixed workspace), or Accessibility scripting that clicks through the workspace menu (fragile).
 
-Microsoft Edge must be installed on your Mac. The workflow will automatically detect the standard installation location. For Beta or Canary versions, configure the Edge Application Path in the workflow settings.
-
-## Features
-
-### Profile Management
-* View all Edge profiles with avatars
-* Search by profile name, email, or directory
-* Open profiles in new windows with configurable start URL
-
-### Workspace Management  
-* Search workspaces across all profiles
-* View workspace details (tab count, last active time)
-* Real-time active workspace detection
-* Visual indicators for active and shared workspaces
-
-### Tab Management
-* Search all open tabs across windows
-* Quick switch to any tab
-* Copy URLs or close tabs with modifier keys
-* See profile and workspace associations
+Sources: [Microsoft Edge release notes (Stable channel)](https://learn.microsoft.com/en-us/deployedge/microsoft-edge-relnote-stable-channel), [Microsoft Q&A: launching Edge to a specific workspace](https://learn.microsoft.com/en-us/answers/questions/1365453/how-to-launch-microsoft-edge-to-a-specific-workspa), [Chrome Story: Edge Workspaces V2, what changed](https://chromestory.com/2026/06/edge-workspaces-v2-what-changed/).
 
 ## Troubleshooting
 
-### Edge Not Found
-* Ensure Microsoft Edge is installed
-* For non-standard installations, configure the Edge Application Path
+### `et` shows an error instead of tabs
+The item says what went wrong:
+* "Microsoft Edge is not running": start Edge.
+* "Alfred is not allowed to control Microsoft Edge": grant Automation permission (see above).
+* "Microsoft Edge did not answer within 5 s": Edge is busy or showing a modal dialog. Try again.
+* "Microsoft Edge not found": check Edge Application Path.
 
-### No Profiles/Workspaces Listed
-* Check that Edge has been opened at least once
-* Verify the Edge User Data Directory setting if using a custom location
+### `ep` shows "No Edge profiles found"
+* Open Edge at least once.
+* Check Edge User Data Directory, especially for Beta, Dev or Canary.
 
-### Python Errors
-* Ensure Python 3.9+ is available
-* Configure Python Path if using a non-system Python installation
+### Python errors
+* Set Python Path to a Python 3.9+ executable.
+
+## Development
+
+Unit tests run without Edge:
+
+```sh
+python3 -m unittest discover -s tests -v
+```
 
 ## Privacy & Security
 
 This workflow:
-* Only reads Edge configuration files (no modifications)
-* Does not store or transmit any user data
+* Only reads Edge's `Local State` file and asks Edge for its open windows and tabs
+* Does not store or transmit any data
 * Does not access browsing history or passwords
-* Requires no network access
+* Needs no network access
 
 ## Support
 
@@ -111,4 +100,4 @@ This workflow:
 
 ## License
 
-MIT License - See [LICENSE](LICENSE) file for details.
+MIT License. See [LICENSE](LICENSE).
