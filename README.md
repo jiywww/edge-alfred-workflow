@@ -47,7 +47,7 @@ Alfred Preferences → Workflows → Edge Control → Configure Workflow:
 ### Permissions
 
 * **Automation** (required for `et`): the first time, macOS asks whether Alfred may control Microsoft Edge. Click OK. If you denied it, enable it in System Settings → Privacy & Security → Automation → Alfred → Microsoft Edge.
-* **Accessibility** (optional, for profile names in `et`): Edge's AppleScript interface does not say which profile a window belongs to, so `et` reads it from the window title ("… - Microsoft Edge - Work") through System Events. Without Accessibility permission for Alfred, tabs are listed without a profile name. InPrivate windows are labelled "InPrivate" either way.
+* **Accessibility** (optional, for profile names in `et`): Edge's AppleScript interface does not say which profile a window belongs to, so `et` reads it from the window title ("… - Microsoft Edge - Work") through System Events (macOS may also ask whether Alfred may control System Events). Without these permissions, tabs are listed without a profile name. InPrivate windows are labelled "InPrivate" either way.
 
 ## Why `ew` (Workspaces) was removed
 
