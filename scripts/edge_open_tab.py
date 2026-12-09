@@ -1,189 +1,94 @@
 #!/usr/bin/env python3
-"""
-Open/switch to a specific Edge tab.
+"""Switch to or close an Edge tab chosen in `et`.
 
-This script switches to a specific tab in Microsoft Edge
-by window and tab index.
+Usage: edge_open_tab.py <window id>:<tab id>   (action from $action: switch | close)
+
+Tabs are found by their AppleScript tab id, so a tab that moved, or a tab
+order that changed since the list was shown, never sends the action to the
+wrong tab. The window id is only a hint: a tab dragged into another window is
+still found.
+
+Switching selects the tab, un-minimises its window, makes it Edge's front
+window and then activates Edge without bringing its other windows forward.
 """
 
-import sys
-import subprocess
+from __future__ import annotations
+
 import os
-from edge_activate import activate_edge_for_tab
+import sys
+
+from edge_jxa import EdgeError, run_jxa
+from edge_paths import edge_app_path
+from edge_tabs_store import parse_ref
+
+TAB_ACTION_JXA = r"""
+ObjC.import("AppKit");
+
+function run(argv) {
+    const [appPath, action, windowId, tabId] = argv;
+    const app = Application(appPath);
+    if (!app.running()) return JSON.stringify({ok: false, error: "Microsoft Edge is not running"});
+
+    // Locate the tab by id, preferring the window it was listed in.
+    const winIds = app.windows.id().map(String);
+    const order = [windowId].concat(winIds.filter(id => id !== windowId));
+    let win = null, tabIndex = -1;
+    for (const wid of order) {
+        if (winIds.indexOf(wid) < 0) continue;
+        const w = app.windows.byId(wid);
+        const idx = w.tabs.id().map(String).indexOf(tabId);
+        if (idx >= 0) { win = w; tabIndex = idx + 1; break; }
+    }
+    if (!win) return JSON.stringify({ok: false, error: "The tab is no longer open"});
+
+    if (action === "close") {
+        win.tabs.byId(tabId).close();
+        return JSON.stringify({ok: true});
+    }
+
+    win.activeTabIndex = tabIndex;
+    if (win.minimized()) win.minimized = false;
+    win.index = 1;  // front-most Edge window; becomes key when Edge activates
+
+    // Activate without NSApplicationActivateAllWindows, so only Edge's front
+    // (key) window comes forward rather than every Edge window.
+    let activated = false;
+    try {
+        const running = $.NSRunningApplication.runningApplicationsWithBundleIdentifier(app.id());
+        if (running.count > 0) activated = running.firstObject.activateWithOptions(0);
+    } catch (e) {}
+    if (!activated) app.activate();
+    return JSON.stringify({ok: true});
+}
+"""
 
 
-def switch_to_tab(window_index: int, tab_index: int) -> bool:
-    """
-    Switch to a specific tab in Edge.
-
-    Parameters
-    ----------
-    window_index : int
-        Window index (1-based).
-    tab_index : int
-        Tab index within window (1-based).
-
-    Returns
-    -------
-    bool
-        True if successful, False otherwise.
-    """
-    # Use the new activation method that only brings one window forward
-    return activate_edge_for_tab(window_index, tab_index)
+def tab_action(action: str, ref: str) -> None:
+    """Run ``action`` ("switch" or "close") on the tab ``ref``. Raises on failure."""
+    if action not in ("switch", "close"):
+        raise ValueError(f"unknown action: {action!r}")
+    window_id, tab_id = parse_ref(ref)
+    result = run_jxa(TAB_ACTION_JXA, [str(edge_app_path()), action, window_id, tab_id])
+    if not isinstance(result, dict) or not result.get("ok"):
+        message = result.get("error") if isinstance(result, dict) else None
+        raise EdgeError(message or "Edge did not confirm the action")
 
 
-def copy_url_to_clipboard(url: str) -> bool:
-    """
-    Copy URL to clipboard.
-
-    Parameters
-    ----------
-    url : str
-        URL to copy.
-
-    Returns
-    -------
-    bool
-        True if successful, False otherwise.
-    """
+def main(argv: list[str]) -> int:
+    if len(argv) < 2:
+        print("Usage: edge_open_tab.py <window id>:<tab id>  (action=switch|close)", file=sys.stderr)
+        return 64
+    action = os.environ.get("action") or "switch"
     try:
-        subprocess.run(
-            ['pbcopy'],
-            input=url,
-            text=True,
-            check=True
-        )
-        return True
-    except subprocess.CalledProcessError:
-        return False
-
-
-def close_tab(window_index: int, tab_index: int) -> bool:
-    """
-    Close a specific tab in Edge using JXA.
-
-    Parameters
-    ----------
-    window_index : int
-        Window index (1-based).
-    tab_index : int
-        Tab index within window (1-based).
-
-    Returns
-    -------
-    bool
-        True if successful, False otherwise.
-    """
-    jxa_script = f'''
-    (() => {{
-        let edge = Application("Microsoft Edge");
-        
-        try {{
-            if (!edge.running()) {{
-                return JSON.stringify({{success: false, error: "Edge is not running"}});
-            }}
-            
-            let windows = edge.windows();
-            let windowIdx = {window_index - 1};
-            
-            if (windowIdx < 0 || windowIdx >= windows.length) {{
-                return JSON.stringify({{success: false, error: "Window not found"}});
-            }}
-            
-            let window = windows[windowIdx];
-            let tabs = window.tabs();
-            let tabIdx = {tab_index - 1};
-            
-            if (tabIdx < 0 || tabIdx >= tabs.length) {{
-                return JSON.stringify({{success: false, error: "Tab not found"}});
-            }}
-            
-            // Close the tab
-            tabs[tabIdx].close();
-            
-            return JSON.stringify({{success: true}});
-            
-        }} catch(e) {{
-            return JSON.stringify({{success: false, error: e.toString()}});
-        }}
-    }})();
-    '''
-
-    try:
-        result = subprocess.run(
-            ['osascript', '-l', 'JavaScript', '-e', jxa_script],
-            capture_output=True,
-            text=True,
-            timeout=3
-        )
-
-        if result.returncode == 0:
-            return True
-        else:
-            return False
-
-    except Exception:
-        return False
-
-
-def main():
-    """
-    Main function to handle tab operations.
-    """
-    if len(sys.argv) < 2:
-        print("Usage: edge_open_tab.py <window_index>:<tab_index>", file=sys.stderr)
-        print("   or: edge_open_tab.py --copy-url <url>", file=sys.stderr)
-        print("   or: edge_open_tab.py --close <window_index>:<tab_index>", file=sys.stderr)
-        sys.exit(64)
-
-    # Check for special actions from environment variables (Alfred)
-    action = os.environ.get('action', 'switch')
-
-    if action == 'copy_url' and len(sys.argv) >= 2:
-        # Copy URL to clipboard
-        url = sys.argv[1]
-        if copy_url_to_clipboard(url):
-            print(f"URL copied to clipboard: {url}")
-            sys.exit(0)
-        else:
-            print("Failed to copy URL to clipboard", file=sys.stderr)
-            sys.exit(1)
-
-    elif action == 'close_tab' and len(sys.argv) >= 2:
-        # Close tab
-        arg = sys.argv[1]
-        try:
-            window_index, tab_index = map(int, arg.split(':'))
-            if close_tab(window_index, tab_index):
-                print(f"Closed tab {tab_index} in window {window_index}")
-                sys.exit(0)
-            else:
-                print(f"Failed to close tab {tab_index} in window {window_index}", file=sys.stderr)
-                sys.exit(1)
-        except ValueError:
-            print(f"Invalid argument format: {arg}", file=sys.stderr)
-            sys.exit(64)
-
-    else:
-        # Default action: switch to tab
-        arg = sys.argv[1]
-        
-        try:
-            # Parse window:tab format
-            window_index, tab_index = map(int, arg.split(':'))
-        except ValueError:
-            print(f"Invalid argument format: {arg}", file=sys.stderr)
-            print("Expected format: <window_index>:<tab_index>", file=sys.stderr)
-            sys.exit(64)
-
-        # Switch to the tab
-        if switch_to_tab(window_index, tab_index):
-            print(f"Switched to tab {tab_index} in window {window_index}")
-            sys.exit(0)
-        else:
-            print(f"Failed to switch to tab {tab_index} in window {window_index}", file=sys.stderr)
-            sys.exit(1)
+        tab_action(action, argv[1])
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 64
+    except EdgeError as exc:
+        print(f"{exc.title}. {exc.hint}".strip(), file=sys.stderr)
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main(sys.argv))

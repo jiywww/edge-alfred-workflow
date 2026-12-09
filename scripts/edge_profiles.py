@@ -1,54 +1,53 @@
 #!/usr/bin/env python3
+"""Alfred Script Filter for the `ep` keyword: search Edge profiles.
+
+↩ opens a new window for the profile; ⌘↩ copies the profile directory path
+(through Alfred's Copy to Clipboard output).
+"""
+
 from __future__ import annotations
+
 import sys
-from pathlib import Path
+from typing import Any, Dict, Iterable, List
 
-from alfred_json import dump, item
-from edge_profile_store import ProfileStore
-
-THIS_DIR = Path(__file__).resolve().parent
-
-DEFAULT_ICON = THIS_DIR.parent / "icon.png"
+import alfred_json
+from edge_paths import local_state_path
+from edge_profile_store import EdgeProfile, ProfileStore
 
 
-def build_items(q: str):
-    """
-    Build Alfred items for profile search.
+def format_profile(p: EdgeProfile) -> Dict[str, Any]:
+    path = str(p.profile_path())
+    subtitle = "  •  ".join(filter(None, [p.email, p.dir_name]))
+    return alfred_json.item(
+        title=p.display_name,
+        subtitle=subtitle,
+        arg=p.dir_name,
+        uid=f"edge-profile-{p.dir_name}",
+        icon_path=str(alfred_json.ICON),
+        text={"copy": path},
+        mods={"cmd": {"arg": path, "subtitle": f"Copy profile directory: {path}"}},
+    )
 
-    Parameters
-    ----------
-    q : str
-        Search query string.
 
-    Yields
-    ------
-    dict
-        Alfred item dictionary for each matching profile.
-    """
-    store = ProfileStore()
-    store.load()
-    for p in store.search(q):
-        subtitle_bits = [f"dir: {p.dir_name}"]
-        if p.email:
-            subtitle_bits.append(p.email)
-        yield item(
-            title=p.display_name,
-            subtitle="  •  ".join(subtitle_bits),
-            arg=p.dir_name,
-            uid=f"edge-profile-{p.dir_name}",
-            icon_path=str(DEFAULT_ICON) if DEFAULT_ICON.exists() else None,
-            mods={
-                "alt": {
-                    "arg": p.dir_name,
-                    "subtitle": f"Copy profile directory: {p.dir_name}",
-                }
-            },
+def build_items(profiles: Iterable[EdgeProfile], query: str, loaded: bool) -> List[Dict[str, Any]]:
+    items = [format_profile(p) for p in profiles]
+    if items:
+        return items
+    if loaded:
+        return [alfred_json.error_item(f"No profiles matching '{query}'")]
+    return [
+        alfred_json.error_item(
+            "No Edge profiles found",
+            f"Could not read {local_state_path()}. Check Edge User Data Directory.",
         )
+    ]
 
 
-def main(argv: list[str]) -> int:
-    q = " ".join(argv[1:]).strip()
-    dump(build_items(q))
+def main(argv: List[str]) -> int:
+    query = " ".join(argv[1:]).strip()
+    store = ProfileStore()
+    loaded = bool(store.load())
+    alfred_json.dump(build_items(store.search(query), query, loaded))
     return 0
 
 
